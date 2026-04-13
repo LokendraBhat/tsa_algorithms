@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TSA Methods — Weather Data (Kathmandu)</title>
+  <style>
+    /* ── Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #1a1a1a;
+      background: #fafafa;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    /* ── Typography ───────────────────────────────────────────────── */
+    h1 {
+      font-size: 1.55rem;
+      font-weight: bold;
+      border-bottom: 2px solid #333;
+      padding-bottom: .4rem;
+      margin-bottom: 1.2rem;
+    }
+    h2 {
+      font-size: 1.05rem;
+      font-weight: bold;
+      margin-top: 2.4rem;
+      margin-bottom: .5rem;
+      color: #111;
+      border-left: 4px solid #555;
+      padding-left: .6rem;
+    }
+    h3 {
+      font-size: .95rem;
+      font-weight: bold;
+      margin-top: 1.4rem;
+      margin-bottom: .3rem;
+      color: #333;
+    }
+    p  { margin-bottom: .8rem; }
+    ul { margin: .4rem 0 .8rem 1.4rem; }
+    li { margin-bottom: .3rem; }
+    /* ── Section cards ────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 1.1rem 1.3rem;
+      margin-bottom: 1.4rem;
+    }
+    .card .label {
+      display: inline-block;
+      font-size: .75rem;
+      font-weight: bold;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      background: #333;
+      color: #fff;
+      padding: .15rem .5rem;
+      border-radius: 2px;
+      margin-bottom: .6rem;
+    }
+    .label.uni  { background: #2c4a7c; }
+    .label.multi{ background: #3a5a40; }
+    .label.smooth{ background: #5a3a1a; }
+    /* ── Formula blocks ───────────────────────────────────────────── */
+    .formula {
+      font-family: "Courier New", Courier, monospace;
+      font-size: .88rem;
+      background: #f3f3f3;
+      border-left: 3px solid #999;
+      padding: .45rem .8rem;
+      margin: .6rem 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    /* ── Usage / notes ────────────────────────────────────────────── */
+    .note {
+      font-size: .88rem;
+      background: #f8f8f0;
+      border: 1px solid #ddd;
+      border-left: 3px solid #aaa;
+      padding: .4rem .75rem;
+      margin-top: .5rem;
+      border-radius: 2px;
+    }
+    /* ── Comparison table ─────────────────────────────────────────── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 1rem 0;
+    }
+    th {
+      background: #333;
+      color: #fff;
+      padding: .45rem .7rem;
+      text-align: left;
+      font-weight: bold;
+    }
+    td { padding: .4rem .7rem; border-bottom: 1px solid #e0e0e0; }
+    tr:nth-child(even) td { background: #f6f6f6; }
+    /* ── Data info box ────────────────────────────────────────────── */
+    .data-box {
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: .9rem 1.1rem;
+      margin-bottom: 1.8rem;
+      font-size: .9rem;
+    }
+    .data-box strong { display: inline-block; min-width: 160px; }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid #ccc;
+      font-size: .82rem;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Time Series Analysis Methods<br>
+  <span style="font-size:.9rem; font-weight:normal;">
+    Applied to Weather Data — Kathmandu (weather-ktm.csv)
+  </span>
+</h1>
+
+<!-- Dataset summary -->
+<div class="data-box">
+  <p style="margin-bottom:.5rem; font-weight:bold;">Dataset at a glance</p>
+  <p><strong>Source file:</strong> data/weather-ktm.csv</p>
+  <p><strong>Period:</strong> 2020-01-01 → 2026-02-07 (≈ 2 230 daily observations)</p>
+  <p><strong>Primary target:</strong> tavg — daily average temperature (°C)</p>
+  <p><strong>Other variables used:</strong> tmin, tmax, wspd, pres (multivariate models);<br>
+     &nbsp;&nbsp;&nbsp;pres as exogenous in SARIMAX; prcp as exogenous in VARMAX.</p>
+  <p><strong>Train / Test split:</strong> 80 % train, 20 % test</p>
+  <p><strong>Seasonal period (SEASONAL_P):</strong> 12 (proxy; true annual period is 365)</p>
+</div>
+
+<!-- ─────────────────────────── UNIVARIATE ───────────────────────── -->
+
+<h2>Univariate Models — forecast based on tavg alone</h2>
+
+<!-- 1. AR -->
+<div class="card">
+  <div class="label uni">1 — AR</div>
+  <h3>AutoRegressive Model &nbsp;· AR(p)</h3>
+  <p>
+    Predicts the next value using a linear combination of its own
+    <em>p</em> past values. It is the simplest way to say
+    "tomorrow's temperature depends on the last few days."
+  </p>
+  <div class="formula">y(t) = c + φ₁·y(t-1) + φ₂·y(t-2) + ... + φₚ·y(t-p) + ε(t)</div>
+  <p>
+    <strong>p</strong> = number of past lags included (set to 5 here).<br>
+    <strong>ε(t)</strong> = white-noise error term.
+  </p>
+  <div class="note">
+    <strong>In this script:</strong> <code>AutoReg(train, lags=5)</code>.
+    Works well when the series has strong autocorrelation and is stationary.
+    Requires no differencing — if the series is non-stationary, differences
+    should be taken first.
+  </div>
+</div>
+
+<!-- 2. MA -->
+<div class="card">
+  <div class="label uni">2 — MA</div>
+  <h3>Moving Average Model &nbsp;· MA(q)</h3>
+  <p>
+    Instead of using past <em>values</em>, this model uses past
+    <em>errors</em> (residuals) to forecast. It captures short-term
+    shocks and random fluctuations.
+  </p>
+  <div class="formula">y(t) = μ + ε(t) + θ₁·ε(t-1) + θ₂·ε(t-2) + ... + θ_q·ε(t-q)</div>
+  <p>
+    <strong>q</strong> = number of past error terms included (set to 2).<br>
+    <strong>μ</strong> = mean of the series.
+  </p>
+  <div class="note">
+    <strong>In this script:</strong> <code>ARIMA(train, order=(0, 0, 2))</code>
+    — ARIMA with p=0, d=0, q=2 is equivalent to MA(2).
+    MA alone is rarely best for temperature, but useful for understanding
+    how errors propagate.
+  </div>
+</div>
+
+<!-- 3. ARMA -->
+<div class="card">
+  <div class="label uni">3 — ARMA</div>
+  <h3>AutoRegressive Moving Average &nbsp;· ARMA(p, q)</h3>
+  <p>
+    Combines AR and MA: uses both past values <em>and</em> past errors.
+    More flexible than either component alone, good for stationary series
+    with mixed correlation structure.
+  </p>
+  <div class="formula">y(t) = c + Σ φᵢ·y(t-i) + ε(t) + Σ θⱼ·ε(t-j)
+       i=1..p              j=1..q</div>
+  <div class="note">
+    <strong>In this script:</strong> <code>ARIMA(train, order=(2, 0, 2))</code>
+    — d=0 means no differencing, so it is pure ARMA(2,2).
+    Requires the series to be stationary.
+  </div>
+</div>
+
+<!-- 4. ARIMA -->
+<div class="card">
+  <div class="label uni">4 — ARIMA</div>
+  <h3>AutoRegressive Integrated Moving Average &nbsp;· ARIMA(p, d, q)</h3>
+  <p>
+    Adds an <em>integration</em> (differencing) step to ARMA so it can
+    handle non-stationary series. Differencing removes trends and makes the
+    series stationary before fitting AR + MA components.
+  </p>
+  <div class="formula">Δᵈy(t) = c + Σ φᵢ·Δᵈy(t-i) + ε(t) + Σ θⱼ·ε(t-j)</div>
+  <ul>
+    <li><strong>p</strong> = AR order (how many past values)</li>
+    <li><strong>d</strong> = degree of differencing (1 = first difference)</li>
+    <li><strong>q</strong> = MA order (how many past errors)</li>
+  </ul>
+  <div class="note">
+    <strong>In this script:</strong> <code>ARIMA(train, order=(2, 1, 2))</code>.
+    One round of differencing (d=1) is applied, then ARMA(2,2) is fit
+    on the differenced series.
+  </div>
+</div>
+
+<!-- 5. SARIMA -->
+<div class="card">
+  <div class="label uni">5 — SARIMA</div>
+  <h3>Seasonal ARIMA &nbsp;· SARIMA(p,d,q)(P,D,Q)[s]</h3>
+  <p>
+    Extends ARIMA by adding <em>seasonal</em> AR, differencing, and MA terms
+    that operate at lag multiples of the seasonal period <em>s</em>.
+    Temperature clearly repeats every year, so this model tries to capture
+    that repeating pattern.
+  </p>
+  <div class="formula">ARIMA components act at lag 1, 2, ..., p/q
+Seasonal components act at lag s, 2s, ..., P·s / Q·s</div>
+  <ul>
+    <li><strong>p,d,q</strong> = non-seasonal part (same as ARIMA)</li>
+    <li><strong>P,D,Q</strong> = seasonal AR, differencing, MA orders</li>
+    <li><strong>s</strong> = seasonal period (12 in this script as a proxy; true = 365)</li>
+  </ul>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>SARIMAX(train, order=(1,1,1), seasonal_order=(1,1,1,12))</code>.
+    The true annual cycle is s=365, but using s=12 keeps the model fast
+    while still demonstrating seasonal components.
+  </div>
+</div>
+
+<!-- 6. SARIMAX -->
+<div class="card">
+  <div class="label uni">6 — SARIMAX</div>
+  <h3>Seasonal ARIMA with Exogenous Variables &nbsp;· SARIMAX</h3>
+  <p>
+    The same as SARIMA, but you can add one or more <em>external
+    (exogenous) variables</em> that help explain the target. Here,
+    atmospheric pressure (<code>pres</code>) is used to improve
+    temperature forecasts, since pressure and temperature are physically
+    correlated.
+  </p>
+  <div class="formula">y(t) = SARIMA_terms + β·X(t) + ε(t)
+  where X(t) = exogenous variable (pres here)</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>SARIMAX(train, exog=pres_train, order=(1,1,1), seasonal_order=(1,1,1,12))</code>.
+    The test-period pressure values (<code>pres_test</code>) are passed at
+    prediction time — they are assumed to be known in advance (e.g.,
+    from a weather station or NWP model).
+  </div>
+</div>
+
+<!-- ─────────────────────────── MULTIVARIATE ─────────────────────── -->
+
+<h2>Multivariate Models — uses tavg, tmin, tmax, wspd, pres together</h2>
+
+<!-- 7. VAR -->
+<div class="card">
+  <div class="label multi">7 — VAR</div>
+  <h3>Vector AutoRegression &nbsp;· VAR(p)</h3>
+  <p>
+    Models <em>multiple time series at once</em>. Each variable is
+    regressed on the past values of <em>all</em> variables. This captures
+    how temperature, wind speed, and pressure influence each other.
+  </p>
+  <div class="formula">y(t) = c + A₁·y(t-1) + A₂·y(t-2) + ... + Aₚ·y(t-p) + ε(t)
+  where y(t) is a vector: [tavg, tmin, tmax, wspd, pres]
+  and A₁...Aₚ are (5×5) coefficient matrices</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>VAR(mv_train).fit(maxlags=5, ic='aic')</code>.
+    The lag order is selected automatically using AIC.
+    After fitting, only the <code>tavg</code> column of the forecast
+    is extracted for comparison with the other models.
+  </div>
+</div>
+
+<!-- 8. VARMA -->
+<div class="card">
+  <div class="label multi">8 — VARMA</div>
+  <h3>Vector ARMA &nbsp;· VARMA(p, q)</h3>
+  <p>
+    Adds Moving Average terms to VAR — each variable is modeled using
+    both past values of all variables <em>and</em> past error vectors.
+    More flexible than VAR, but also more difficult to estimate.
+  </p>
+  <div class="formula">y(t) = c + Σ Aᵢ·y(t-i) + ε(t) + Σ Mⱼ·ε(t-j)
+       i=1..p              j=1..q</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>VARMAX(mv_train, order=(1, 1), trend='n')</code>.
+    The <code>VARMAX</code> class in statsmodels is used for VARMA when
+    no exogenous variables are passed. Order (1,1) means one AR lag and
+    one MA lag per equation.
+  </div>
+</div>
+
+<!-- 9. VARMAX -->
+<div class="card">
+  <div class="label multi">9 — VARMAX</div>
+  <h3>Vector ARMA with Exogenous Variables &nbsp;· VARMAX</h3>
+  <p>
+    Extends VARMA with external predictors. Here, daily precipitation
+    (<code>prcp</code>) is added as an exogenous variable because heavy
+    rain in Kathmandu correlates with temperature drops and specific
+    pressure patterns (monsoon effect).
+  </p>
+  <div class="formula">y(t) = VAR_terms + B·X(t) + ε(t)
+  where X(t) = exogenous variable (prcp here)
+  Missing prcp values filled with 0 (no rain assumed)</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>VARMAX(mv_train, exog=prcp_train, order=(1, 0), trend='c')</code>.
+    Pure VAR with exogenous (no MA component). The forecast requires
+    future precipitation values (<code>prcp_test</code>) to be provided.
+  </div>
+</div>
+
+<!-- ─────────────────────────── SMOOTHING ────────────────────────── -->
+
+<h2>Smoothing Techniques — weighted averaging approaches</h2>
+
+<!-- 10. SES -->
+<div class="card">
+  <div class="label smooth">10 — SES</div>
+  <h3>Simple Exponential Smoothing &nbsp;· SES</h3>
+  <p>
+    Forecasts by taking a weighted average of all past values, where
+    more recent values get higher weight. The weight decays
+    exponentially as you go further back in time.
+  </p>
+  <div class="formula">ŷ(t+1) = α·y(t) + (1-α)·ŷ(t)
+  where α ∈ (0,1) is the smoothing factor (estimated from data)</div>
+  <p>
+    When α is close to 1, the forecast reacts quickly to recent changes.
+    When α is small, it relies more on historical levels (very smooth).
+  </p>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>ExponentialSmoothing(train, trend=None, seasonal=None)</code>.
+    Best suited for series with no trend and no seasonality — temperature
+    has both, so SES typically performs worst among the smoothing methods.
+  </div>
+</div>
+
+<!-- 11. Holt -->
+<div class="card">
+  <div class="label smooth">11 — Holt's Trend</div>
+  <h3>Holt's Linear Trend Method &nbsp;· Double Exponential Smoothing</h3>
+  <p>
+    Extends SES by adding a second smoothing equation for the
+    <em>trend</em>. Two components are tracked: the level (overall height)
+    and the slope (direction of change). Better when the series is trending.
+  </p>
+  <div class="formula">Level : l(t) = α·y(t) + (1-α)·[l(t-1) + b(t-1)]
+Trend : b(t) = β·[l(t) - l(t-1)] + (1-β)·b(t-1)
+Forecast: ŷ(t+h) = l(t) + h·b(t)</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>ExponentialSmoothing(train, trend='add', seasonal=None)</code>.
+    Suitable when the series has a clear upward or downward trend.
+    Temperature in Kathmandu does not have a strong linear trend over
+    one year, so this may not outperform SES significantly.
+  </div>
+</div>
+
+<!-- 12. Holt-Winters -->
+<div class="card">
+  <div class="label smooth">12 — Holt-Winters</div>
+  <h3>Holt-Winters Method &nbsp;· Triple Exponential Smoothing</h3>
+  <p>
+    The most powerful of the three smoothing methods. Adds a third
+    smoothing equation for the <em>seasonal pattern</em>. It tracks level,
+    trend, <em>and</em> season simultaneously — well suited for
+    temperature data which has clear annual cycles.
+  </p>
+  <div class="formula">Level   : l(t) = α·[y(t)/s(t-m)] + (1-α)·[l(t-1)+b(t-1)]
+Trend   : b(t) = β·[l(t)-l(t-1)] + (1-β)·b(t-1)
+Seasonal: s(t) = γ·[y(t)/l(t)] + (1-γ)·s(t-m)
+Forecast: ŷ(t+h) = [l(t) + h·b(t)]·s(t+h-m)
+  where m = seasonal period, α,β,γ = smoothing weights</div>
+  <div class="note">
+    <strong>In this script:</strong>
+    <code>ExponentialSmoothing(train, trend='add', seasonal='add',
+    seasonal_periods=12)</code>.
+    Additive seasonality assumes the seasonal fluctuations are roughly
+    constant in size. This is a reasonable assumption for temperature.
+  </div>
+</div>
+
+<!-- ─────────────────────────── COMPARISON TABLE ──────────────────── -->
+
+<h2>Model Comparison Summary</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Model</th>
+      <th>Type</th>
+      <th>Handles Trend</th>
+      <th>Handles Seasonality</th>
+      <th>Uses Other Variables</th>
+      <th>Complexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>AR(5)</td><td>Univariate</td><td>No</td><td>No</td><td>No</td><td>Low</td></tr>
+    <tr><td>2</td><td>MA(2)</td><td>Univariate</td><td>No</td><td>No</td><td>No</td><td>Low</td></tr>
+    <tr><td>3</td><td>ARMA(2,2)</td><td>Univariate</td><td>No</td><td>No</td><td>No</td><td>Low</td></tr>
+    <tr><td>4</td><td>ARIMA(2,1,2)</td><td>Univariate</td><td>Yes (via d)</td><td>No</td><td>No</td><td>Medium</td></tr>
+    <tr><td>5</td><td>SARIMA(1,1,1)(1,1,1)[12]</td><td>Univariate</td><td>Yes</td><td>Yes</td><td>No</td><td>Medium</td></tr>
+    <tr><td>6</td><td>SARIMAX + pres</td><td>Univariate</td><td>Yes</td><td>Yes</td><td>Yes (pres)</td><td>Medium</td></tr>
+    <tr><td>7</td><td>VAR</td><td>Multivariate</td><td>No</td><td>No</td><td>Yes (5 vars)</td><td>Medium</td></tr>
+    <tr><td>8</td><td>VARMA(1,1)</td><td>Multivariate</td><td>No</td><td>No</td><td>Yes (5 vars)</td><td>High</td></tr>
+    <tr><td>9</td><td>VARMAX + prcp</td><td>Multivariate</td><td>No</td><td>No</td><td>Yes (5+1 vars)</td><td>High</td></tr>
+    <tr><td>10</td><td>SES</td><td>Smoothing</td><td>No</td><td>No</td><td>No</td><td>Low</td></tr>
+    <tr><td>11</td><td>Holt's Linear Trend</td><td>Smoothing</td><td>Yes</td><td>No</td><td>No</td><td>Low</td></tr>
+    <tr><td>12</td><td>Holt-Winters (Triple ES)</td><td>Smoothing</td><td>Yes</td><td>Yes</td><td>No</td><td>Low–Med</td></tr>
+  </tbody>
+</table>
+
+<!-- ─────────────────────────── METRIC NOTES ─────────────────────── -->
+
+<h2>How Models Are Evaluated</h2>
+
+<div class="card">
+  <h3>Mean Squared Error (MSE)</h3>
+  <p>Average of squared forecast errors. Penalises large errors heavily.
+     Sensitive to outliers.</p>
+  <div class="formula">MSE = (1/n) · Σ (y(t) − ŷ(t))²</div>
+
+  <h3>Root Mean Squared Error (RMSE)</h3>
+  <p>Square root of MSE. In the <em>same units</em> as the target (°C here).
+     Easier to interpret than MSE.</p>
+  <div class="formula">RMSE = √MSE</div>
+
+  <h3>Mean Absolute Error (MAE)</h3>
+  <p>Average of absolute forecast errors. Less sensitive to outliers than
+     RMSE. Also in the original units.</p>
+  <div class="formula">MAE = (1/n) · Σ |y(t) − ŷ(t)|</div>
+
+  <p style="margin-top:.7rem;">
+    All three metrics are reported in the comparative analysis table printed
+    by <code>weather_tsa.py</code>. Lower values are better for all three.
+  </p>
+</div>
+
+<!-- ─────────────────────────── KEY NOTES ─────────────────────────── -->
+
+<h2>Practical Notes</h2>
+
+<ul>
+  <li>
+    <strong>Stationarity:</strong> AR, MA, ARMA, and VAR assume the series
+    is stationary (constant mean and variance). The ADF test at the start
+    of the script checks this. ARIMA handles non-stationarity via
+    differencing (d ≥ 1).
+  </li>
+  <li>
+    <strong>Seasonal period:</strong> The true annual period for daily
+    temperature is 365. Using s=12 in SARIMA/SARIMAX keeps the script fast
+    (fewer parameters, faster convergence) while still demonstrating
+    seasonal modelling concepts.
+  </li>
+  <li>
+    <strong>Multivariate vs. univariate:</strong> VAR/VARMA/VARMAX are
+    evaluated on the same <code>tavg</code> column but use information from
+    four additional weather variables. Whether they outperform univariate
+    models depends on how strongly the variables are inter-correlated.
+  </li>
+  <li>
+    <strong>Exogenous variables:</strong> SARIMAX and VARMAX require
+    future values of the exogenous variable at prediction time. In practice
+    this means they can only be used when forecasts of <code>pres</code>
+    or <code>prcp</code> are already available.
+  </li>
+  <li>
+    <strong>Missing data:</strong> <code>tmin</code>, <code>tmax</code>,
+    <code>pres</code> have a few missing values — filled with forward-fill
+    then backward-fill. <code>prcp</code> has ~16 % missing — filled with 0
+    (no-rain assumption).
+  </li>
+</ul>
+
+<footer>
+  MIT Python Data Analysis &amp; Visualization · weather_tsa.py ·
+  Generated 2026-04-13
+</footer>
+
+</body>
+</html>
