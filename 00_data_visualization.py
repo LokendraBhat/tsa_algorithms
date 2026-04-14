@@ -18,26 +18,7 @@ plt.xlabel('Date')
 plt.ylabel('Exchange Rate (USD/NPR)')
 plt.legend()
 plt.grid()
-plt.savefig('plots/usd_npr_exchange_rate.png')
-plt.show()
-
-
-# Load data - NEPSE non-life insurance
-nepse_data = pd.read_csv('data/NEPSE_non-life_insurance.csv')
-nepse_close = nepse_data["Close"].copy()
-nepse_close = pd.to_numeric(nepse_close.astype(str).str.replace(',', ''), errors='coerce')
-nepse_close.index = pd.to_datetime(nepse_data["Date"])
-nepse_close = nepse_close.sort_index()
-
-# Visualize the NEPSE non-life insurance index over time
-plt.figure(figsize=(12, 6))
-plt.plot(nepse_close, label='NEPSE Non-Life Insurance Index', color='orange')
-plt.title('NEPSE Non-Life Insurance Index Over Time')
-plt.xlabel('Date')
-plt.ylabel('Index Value')
-plt.legend()
-plt.grid()
-plt.savefig('plots/nepse_non_life_insurance_index.png')
+plt.savefig('plots/00_usd_npr_exchange_rate.png')
 plt.show()
 
 # Load data - Weather data
@@ -54,5 +35,5 @@ plt.xlabel('Date')
 plt.ylabel('Average Temperature (°C)')
 plt.legend()
 plt.grid()
-plt.savefig('plots/average_temperature_kathmandu.png')
+plt.savefig('plots/00_average_temperature_kathmandu.png')
 plt.show()

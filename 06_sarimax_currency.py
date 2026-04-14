@@ -38,7 +38,7 @@ plt.plot(testdata, label='Test')
 plt.plot(predictions, label='Predictions', color='red')
 plt.title('SARIMAX Model: Actual vs Predicted')
 plt.legend()
-plt.savefig('plots/sarimax_model_predictions.png')
+plt.savefig('plots/06_sarimax_model_predictions.png')
 plt.show()
 
 

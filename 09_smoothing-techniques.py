@@ -4,36 +4,35 @@ import matplotlib.pyplot as plt
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 from sklearn.metrics import mean_squared_error
 
-# Load data
-data = pd.read_csv('data/currencyRate-in-Nepal-From_2000-01-09_To_2026-04-09.csv')
-data['Date'] = pd.to_datetime(data['Date'])
-data = data.set_index('Date').sort_index()
+weather_data = pd.read_csv('data/weather-ktm.csv')
+weather_tavg = pd.to_numeric(weather_data["tavg"], errors='coerce')
+weather_tavg.index = pd.to_datetime(weather_data["date"])
+weather_tavg = weather_tavg.sort_index()
 
-series = pd.to_numeric(data['usd_buy'], errors='coerce').dropna()
-series.index = pd.DatetimeIndex(series.index)
+data_series = pd.Series(weather_tavg.values)
 
-train_size = int(len(series) * 0.8)
-train_data = series[:train_size]
-test_data = series[train_size:]
+train_size = int(len(data_series) * 0.8)
+train_data = data_series[:train_size]
+test_data = data_series[train_size:]
 
 print('Train length:', len(train_data))
 print('Test length:', len(test_data))
 
-# Simple Exponential Smoothing
+# Simple Exponential Smoothing - no trend, no seasonality
 ses_model = ExponentialSmoothing(train_data, trend=None, seasonal=None)
 ses_fit = ses_model.fit()
 ses_pred = ses_fit.forecast(len(test_data))
 ses_mse = mean_squared_error(test_data, ses_pred)
 print(f'Simple Exponential Smoothing MSE: {ses_mse:.4f}')
 
-# Holt's Linear Trend method
+# Holt's Linear Trend method - accounts for trend but no seasonality
 holt_model = ExponentialSmoothing(train_data, trend='add', seasonal=None)
 holt_fit = holt_model.fit()
 holt_pred = holt_fit.forecast(len(test_data))
 holt_mse = mean_squared_error(test_data, holt_pred)
 print(f"Holt's Linear Trend MSE: {holt_mse:.4f}")
 
-# Holt-Winters seasonal method
+# Holt-Winters seasonal method - accounts for both trend and seasonality
 seasonal_periods = 365
 hw_model = ExponentialSmoothing(train_data, trend='add', seasonal='add', seasonal_periods=seasonal_periods)
 hw_fit = hw_model.fit()
@@ -54,7 +53,7 @@ plt.ylabel('USD Buy Rate')
 plt.legend()
 plt.grid(True)
 plt.tight_layout()
-plt.savefig('plots/smoothing_techniques_forecast.png')
+plt.savefig('plots/09_smoothing_techniques_forecast.png')
 plt.show()
 
 # Print summary

@@ -15,17 +15,16 @@ A collection of Python scripts covering **time series analysis (TSA)** and **for
 ├── plots/                    # Auto-generated output PNG files
 ├── weather_forecast/         # Weather TSA plots (all models, metrics, comparisons)
 ├── 00_data_visualization.py  # EDA: plot all three datasets
-├── ar.py                     # Autoregressive (AR) model
-├── ma.py                     # Moving Average (MA) model
-├── arma.py                   # ARMA model
-├── arima.py                  # ARIMA model
-├── sarima.py                 # SARIMA on NEPSE index
-├── sarima_currency.py        # SARIMA on USD/NPR rate
-├── var.py                    # Vector Autoregression (VAR) — multivariate
-├── varmax.py                 # VARMAX model
-├── smoothing-techniques.py   # Simple ES, Holt's, Holt-Winters comparison
-├── weather_tsa.py            # ARIMA vs Holt-Winters on Kathmandu temperature
-├── test.py                   # All-in-one TSA demo (AR, ARIMA, SARIMA, VAR, HW)
+├── 01_ar.py                     # Autoregressive (AR) model
+├── 02_ma.py                     # Moving Average (MA) model
+├── 03_arma.py                   # ARMA model
+├── 04_arima.py                  # ARIMA model
+├── 05_sarima.py                 # SARIMA on NEPSE index
+├── 06_sarima_currency.py        # SARIMA on USD/NPR rate
+├── 07_var.py                    # Vector Autoregression (VAR) — multivariate
+├── 08_varmax.py                 # VARMA and VARMAX model
+├── 09_smoothing-techniques.py   # Simple ES, Holt's, Holt-Winters comparison
+├── weather_tsa.py            # All models on weather data
 ├── dav-time-series-algo.ipynb # Jupyter notebook walkthrough
 └── requirements.txt
 ```
@@ -39,6 +38,13 @@ A collection of Python scripts covering **time series analysis (TSA)** and **for
 | `currencyRate-in-Nepal-From_2000-01-09_To_2026-04-09.csv` | ~9,560 | Daily buy/sell rates for 20+ currencies vs NPR |
 | `NEPSE_non-life_insurance.csv` | ~223 | NEPSE non-life insurance sub-index (Close, High, Low, Volume) |
 | `weather-ktm.csv` | ~2,230 | Daily weather for Kathmandu: temp, precip, wind, pressure |
+
+![Daily buy/sell rates for 20+ currencies vs NPR](plots/00_usd_npr_exchange_rate.png)
+
+![NEPSE non-life insurance](plots/00_nepse_non_life_insurance_index.png)
+
+
+![Average Temperature Kathmandu](plots/00_average_temperature_kathmandu.png)
 
 **Notes:**
 - NEPSE `Close` column stores numbers as comma-formatted strings (e.g., `"1,234.56"`) — handled automatically in all scripts.
@@ -129,9 +135,6 @@ Stationarity is checked with the **Augmented Dickey-Fuller (ADF) test** (`statsm
 
 **Models:** AR(5), MA(2), ARMA(2,2), ARIMA(2,1,2), SARIMA(1,1,1)(1,1,1)[12], SARIMAX+pres, VAR, VARMA(1,1), VARMAX+prcp, SES, Holt's Linear, Holt-Winters
 
-### Temperature Time Series (EDA)
-
-![Average Temperature Kathmandu](weather_forecast/average_temperature_kathmandu.png)
 
 ### ACF / PACF Analysis
 

@@ -8,15 +8,27 @@ currency_rate = pd.read_csv('data/currencyRate-in-Nepal-From_2000-01-09_To_2026-
 usd_npr = currency_rate["usd_buy"].copy()
 usd_npr.index = pd.to_datetime(currency_rate["Date"])
 usd_npr = usd_npr.sort_index()
+data_series = pd.Series(usd_npr.values)
 
 # Train/test split
-train_size = int(len(usd_npr) * 0.8)
-train_data = usd_npr[:train_size]
-test_data = usd_npr[train_size:]
+train_size = int(len(data_series) * 0.8)
+train_data = data_series[:train_size]
+test_data = data_series[train_size:]
+
+## Selecting ARIMA order (p,d,q) - This is a simple grid search. 
+# In practice, you might want to use more sophisticated methods or criteria like AIC/BIC.
+# for p in range(3):
+#     for d in range(2):
+#         for q in range(3):
+#             try:
+#                 model = ARIMA(train_data, order=(p,d,q)).fit()
+#                 print((p,d,q), model.aic)
+#             except:
+#                 pass
 
 # Fit ARIMA model
-arima_model = ARIMA(train_data, order=(5, 1, 10))
-arima_fit = arima_model.fit()
+model = ARIMA(train_data, order=(1,1,1)) #, enforce_stationarity=False, enforce_invertibility=False)
+arima_fit = model.fit()
 
 # Predictions
 arima_predictions = arima_fit.predict(start=len(train_data), end=len(train_data) + len(test_data) - 1, dynamic=False)
@@ -32,5 +44,5 @@ plt.plot(test_data, label='Test')
 plt.plot(arima_predictions, label='Predicted', color='red')
 plt.title('ARIMA Model: Actual vs Predicted')
 plt.legend()
-plt.savefig('plots/arima_model_predictions.png')
+plt.savefig('plots/04_arima_model_predictions.png')
 plt.show()
