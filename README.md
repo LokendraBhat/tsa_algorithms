@@ -90,8 +90,8 @@ Uses `SARIMAX(order=(5,1,2), seasonal_order=(1,1,1,365))` on Kathmandu temperatu
 
 ### `06_sarimax.py` — SARIMAX Model (Seasonal with Exogenous Regressors)
 
-**Idea:** Extend SARIMA with external regressors (exogenous variables). Incorporates additional time series or static predictors alongside the target series for richer forecasting.  
-Uses `SARIMAX(order=(1,1,1), seasonal_order=(1,1,1,365), exog=X)` with exogenous variables (min/max temperature, precipitation, wind speed, pressure) on Kathmandu temperature.
+**Idea:** Extend SARIMA with external regressors (exogenous variables). Incorporates additional time series or static predictors alongside the target series for richer forecasting. Also demonstrates feature engineering with cyclic encoding for seasonal patterns.  
+Uses `SARIMAX(order=(1,1,1), seasonal_order=(1,0,1,7), exog=X)` with exogenous variables (min/max temperature, precipitation, wind speed, pressure, and engineered sine/cosine features for yearly seasonality) on Kathmandu temperature.
 
 ![SARIMAX model predictions](plots/06_sarimax_model_predictions.png)
 
