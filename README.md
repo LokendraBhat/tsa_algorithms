@@ -22,7 +22,6 @@ python 01_ar.py
 | File | Description |
 | --- | --- |
 | `currencyRate-in-Nepal-From_2000-01-09_To_2026-04-09.csv` | 26 years of daily USD/NPR and 20+ currency buy/sell rates |
-| `NEPSE_non-life_insurance.csv` | NEPSE non-life insurance sub-index (Close, High, Low, Volume) |
 | `weather-ktm.csv` | Daily Kathmandu weather — temperature, precipitation, wind, pressure |
 
 ---
