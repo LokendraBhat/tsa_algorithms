@@ -71,6 +71,7 @@ plt.show()
 
 
 ## Summary - in this Exogenous Regressor version of SARIMA (SARIMAX), 
-# we fit a model to the Kathmandu weather temperature data, incorporating exogenous variables like min/max temperature, precipitation, wind speed, and pressure.
+# we fit a model to the Kathmandu weather temperature data, incorporating exogenous variables like 
+# min/max temperature, precipitation, wind speed, pressure, and seasonal components (sine and cosine of day of year).
 # We evaluate the model's performance using Mean Squared Error. 
 # The predictions are visualized against the actual test data to assess the model's accuracy.
