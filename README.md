@@ -11,8 +11,11 @@ python -m venv .venv
 source .venv/bin/activate       # Linux/Mac
 pip install -r requirements.txt
 
-# Run from the project root:
+# Run individual scripts from the project root:
 python 01_ar.py
+
+# Or run the comprehensive comparison:
+python weather_tsa.py
 ```
 
 ---
@@ -130,6 +133,30 @@ Applied to Kathmandu temperature; all three forecasts plotted together for direc
 
 ---
 
+### `weather_tsa.py` — Comprehensive TSA Model Comparison
+
+**Idea:** A unified script comparing all major TSA models side-by-side on the Kathmandu weather dataset. Includes univariate (AR, MA, ARMA, ARIMAX, SARIMAX), multivariate (VAR, VARMA, VARMAX), and smoothing (SES, Holt's Linear, Holt-Winters) approaches. All applicable models now incorporate exogenous variables (min/max temperature, precipitation, wind speed, pressure, and engineered sine/cosine features for seasonality) for enhanced forecasting performance. Uses weekly seasonality (period=7) aligned with advanced implementations.
+
+**Models Compared:**
+- AR(5)
+- MA(2)
+- ARMA(2,2)
+- ARIMAX(2,1,2) with exogenous
+- SARIMAX(1,1,1)(1,1,1)[7] with exogenous
+- SARIMAX(1,1,1)(1,0,1)[7] with exogenous
+- VAR(tavg, tmin, tmax, wspd, pres)
+- VARMA(1,1)(tavg, tmin, tmax, wspd, pres)
+- VARMAX(1,0) with exogenous (prcp, sin_year, cos_year)
+- SES (Simple Exponential Smoothing)
+- Holt's Linear Trend (Double ES)
+- Holt-Winters (Triple ES)
+
+**Outputs:** Comparative RMSE/MSE/MAE tables, individual model plots, top-5 overlay, and metric bar charts saved to `weather_forecast/` directory.
+
+![All models comparison](weather_forecast/weather_all_models.png)
+
+---
+
 ## Model Progression Summary
 
 ```text
@@ -138,9 +165,11 @@ AR → MA → ARMA → ARIMA → SARIMA/SARIMAX   (univariate, increasing comple
 SES → Holt → Holt-Winters                 (smoothing, no explicit model)
 ```
 
+**Comprehensive Comparison:** `weather_tsa.py` runs all models with exogenous enhancements where applicable, providing direct performance comparison on the same dataset and split.
+
 ## Evaluation
 
-All models use an **80/20 train-test split** and report **Mean Squared Error (MSE)** via `sklearn.metrics.mean_squared_error`. Stationarity is verified with the **Augmented Dickey-Fuller (ADF) test** before fitting AR-family models.
+All models use an **80/20 train-test split** and report **Mean Squared Error (MSE)** via `sklearn.metrics.mean_squared_error`. Stationarity is verified with the **Augmented Dickey-Fuller (ADF) test** before fitting AR-family models. The comprehensive `weather_tsa.py` script additionally reports RMSE and MAE for all models, with ranked comparisons and visualization.
 
 ---
 

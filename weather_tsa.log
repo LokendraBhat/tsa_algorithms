@@ -1,0 +1,111 @@
+════════════════════════════════════════════════════════════
+  WEATHER DATA — KATHMANDU
+════════════════════════════════════════════════════════════
+Columns   : ['tavg', 'tmin', 'tmax', 'prcp', 'snow', 'wdir', 'wspd', 'wpgt', 'pres', 'tsun', 'day_of_year', 'sin_year', 'cos_year']
+Date range: 2020-01-01 → 2026-02-07
+Total rows: 2230
+
+Missing values per column:
+tavg              0
+tmin              0
+tmax              0
+prcp              0
+snow           2230
+wdir           2230
+wspd              0
+wpgt           2230
+pres              0
+tsun           2230
+day_of_year       0
+sin_year          0
+cos_year          0
+dtype: int64
+
+Univariate series (tavg): 2230 observations
+Multivariate data shape : (2230, 5)  columns: ['tavg', 'tmin', 'tmax', 'wspd', 'pres']
+
+ADF Statistic: -3.4947   p-value: 0.0081
+→ Stationary
+
+Train : 1784 obs  |  Test : 446 obs
+
+[1] AR — AutoRegressive (lags=5)
+  AR(5)                                           RMSE=  4.958  MAE=  4.433
+
+[2] MA — Moving Average (q=2)
+  MA(2)                                           RMSE=  5.280  MAE=  4.766
+
+[3] ARMA — AutoRegressive Moving Average (p=2, q=2)
+  ARMA(2,2)                                       RMSE=  5.136  MAE=  4.692
+
+[4] ARIMAX — ARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (2,1,2)(0,0,0,0)
+  ARIMAX(2,1,2)(0,0,0,0)+exog                     RMSE=  0.686  MAE=  0.554
+
+[5] SARIMAX — Seasonal ARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (1,1,1)(1,1,1)[7]
+  SARIMAX(1,1,1)(1,1,1)[7]+exog                   RMSE=  0.874  MAE=  0.706
+
+[6] SARIMAX — SARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (1,1,1)(1,0,1)[7]
+  SARIMAX(1,1,1)(1,0,1)[7]+exog                   RMSE=  0.637  MAE=  0.507
+
+[7] VAR — Vector AutoRegression  (tavg, tmin, tmax, wspd, pres)
+  VAR(tavg,tmin,tmax,wspd,pres)                   RMSE=  4.944  MAE=  4.432
+
+[8] VARMA — Vector ARMA(1,1)  (tavg, tmin, tmax, wspd, pres)
+  VARMA(1,1)(tavg,tmin,tmax,wspd,pres)            RMSE=  5.076  MAE=  4.504
+
+[9] VARMAX — VAR(1,0) + exogenous: prcp,sin_year,cos_year  (tavg, tmin, tmax, wspd, pres)
+  VARMAX(1,0)+exog(tavg,tmin,tmax,wspd,pres)      RMSE=  1.879  MAE=  1.512
+
+[10] Smoothing Techniques
+  SES (Simple Exp. Smoothing)                     RMSE=  5.634  MAE=  4.965
+  Holt's Linear Trend (Double ES)                 RMSE=  5.367  MAE=  4.838
+  Holt-Winters (Triple ES)                        RMSE=  5.385  MAE=  4.845
+
+════════════════════════════════════════════════════════════════════════
+  COMPARATIVE ANALYSIS — All TSA Models on Weather tavg (Kathmandu)
+════════════════════════════════════════════════════════════════════════
+                                         Model      MSE    RMSE     MAE
+1                SARIMAX(1,1,1)(1,0,1)[7]+exog   0.4063  0.6374  0.5071
+2                  ARIMAX(2,1,2)(0,0,0,0)+exog   0.4705  0.6859  0.5543
+3                SARIMAX(1,1,1)(1,1,1)[7]+exog   0.7639  0.8740  0.7060
+4   VARMAX(1,0)+exog(tavg,tmin,tmax,wspd,pres)   3.5300  1.8788  1.5117
+5                VAR(tavg,tmin,tmax,wspd,pres)  24.4385  4.9435  4.4318
+6                                        AR(5)  24.5773  4.9576  4.4334
+7         VARMA(1,1)(tavg,tmin,tmax,wspd,pres)  25.7690  5.0763  4.5044
+8                                    ARMA(2,2)  26.3750  5.1357  4.6921
+9                                        MA(2)  27.8802  5.2802  4.7659
+10             Holt's Linear Trend (Double ES)  28.8072  5.3672  4.8384
+11                    Holt-Winters (Triple ES)  29.0034  5.3855  4.8449
+12                 SES (Simple Exp. Smoothing)  31.7399  5.6338  4.9652
+
+  Best model  → SARIMAX(1,1,1)(1,0,1)[7]+exog
+  RMSE        = 0.6374
+  MAE         = 0.5071
+════════════════════════════════════════════════════════════════════════
+
+  Best univariate  → SARIMAX(1,1,1)(1,0,1)[7]+exog
+  Best multivariate→ VARMAX(1,0)+exog(tavg,tmin,tmax,wspd,pres)
+  Best smoothing   → Holt's Linear Trend (Double ES)
+
+════════════════════════════════════════════════════════════════════════
+  INSIGHTS
+════════════════════════════════════════════════════════════════════════
+  Dataset        : 2230 daily observations, Kathmandu
+  Target         : tavg (average temperature, °C)
+  Train / Test   : 1784 / 446 observations (80/20 split)
+  Seasonal period: 7 (weekly seasonality, aligning with 06_sarimax.py)
+
+  Model families:
+  - Univariate (AR/MA/ARMA/ARIMAX/SARIMAX/SARIMAX): forecast tavg with exogenous
+  - Multivariate (VAR/VARMA/VARMAX): leverage tavg, tmin, tmax, wspd, pres
+  - SARIMAX exogenous : tmin, tmax, prcp, wspd, pres, sin_year, cos_year
+  - VARMAX  exogenous : prcp, sin_year, cos_year
+  - Smoothing (SES / Holt / Holt-Winters): weighted averaging approaches
+
+  Saved plots:
+  - weather_forecast/weather_acf_pacf.png
+  - weather_forecast/weather_all_models.png
+  - weather_forecast/weather_rmse_comparison.png
+  - weather_forecast/weather_top5_overlay.png
+  - weather_forecast/weather_metrics_comparison.png
+════════════════════════════════════════════════════════════════════════

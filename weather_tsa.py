@@ -40,6 +40,16 @@ weather['date'] = pd.to_datetime(weather['date'])
 weather = weather.set_index('date').sort_index()
 weather = weather.apply(pd.to_numeric, errors='coerce')
 
+# Drop rows with missing target
+weather = weather.dropna(subset=["tavg"])
+weather = weather.asfreq("D")
+weather = weather.interpolate(method="time") # fill missing values properly
+
+# Feature engineering (yearly seasonality)
+weather["day_of_year"] = weather.index.dayofyear
+weather["sin_year"] = np.sin(2 * np.pi * weather["day_of_year"] / 365)
+weather["cos_year"] = np.cos(2 * np.pi * weather["day_of_year"] / 365)
+
 print('═' * 60)
 print('  WEATHER DATA — KATHMANDU')
 print('═' * 60)
@@ -54,20 +64,17 @@ print()
 #  SERIES PREPARATION
 # ══════════════════════════════════════════════════════════════════════
 # --- Univariate target: average temperature (tavg) ---
-series = weather['tavg'].dropna()
+series = weather['tavg']
 print(f'Univariate series (tavg): {len(series)} observations')
 
 # --- Multivariate columns for VAR / VARMA / VARMAX ---
 MV_COLS = ['tavg', 'tmin', 'tmax', 'wspd', 'pres']
-mv_df = weather[MV_COLS].ffill().bfill()     # fill small gaps
-mv_df = mv_df.loc[series.index]              # align index to non-null tavg dates
+mv_df = weather[MV_COLS]     # already interpolated
 print(f'Multivariate data shape : {mv_df.shape}  columns: {MV_COLS}')
 
-# --- Exogenous for SARIMAX: atmospheric pressure (pres) ---
-pres_exog = weather['pres'].reindex(series.index).ffill().bfill()
-
-# --- Exogenous for VARMAX: precipitation (prcp), NaN → 0 (no rain) ---
-prcp_exog = weather['prcp'].reindex(mv_df.index).fillna(0)
+# --- Exogenous for SARIMAX: tmin, tmax, prcp, wspd, pres, sin_year, cos_year ---
+sarimax_exog_cols = ["tmin", "tmax", "prcp", "wspd", "pres", "sin_year", "cos_year"]
+sarimax_exog = weather[sarimax_exog_cols]
 
 # ══════════════════════════════════════════════════════════════════════
 #  EDA: STATIONARITY CHECK + ACF / PACF
@@ -88,9 +95,8 @@ plt.show()
 # ══════════════════════════════════════════════════════════════════════
 #  TRAIN / TEST SPLIT  (80 / 20)
 # ══════════════════════════════════════════════════════════════════════
-# Seasonal period: 12-unit proxy cycle (true annual period = 365;
-# using 12 here keeps SARIMA/SARIMAX fast while demonstrating seasonality)
-SEASONAL_P = 12
+# Seasonal period: 7 (weekly seasonality, aligning with 06_sarimax.py)
+SEASONAL_P = 7
 
 split    = int(len(series) * 0.8)
 train    = series.iloc[:split]
@@ -100,11 +106,8 @@ n_test   = len(test)
 mv_train = mv_df.iloc[:split]
 mv_test  = mv_df.iloc[split:]
 
-exog_train = pres_exog.iloc[:split]
-exog_test  = pres_exog.iloc[split:]
-
-prcp_train = prcp_exog.iloc[:split].values.reshape(-1, 1)
-prcp_test  = prcp_exog.iloc[split:].values.reshape(-1, 1)
+sarimax_exog_train = sarimax_exog.iloc[:split]
+sarimax_exog_test  = sarimax_exog.iloc[split:]
 
 print(f'\nTrain : {len(train)} obs  |  Test : {n_test} obs')
 
@@ -156,31 +159,36 @@ record('ARMA(2,2)', test.values, arma_pred)
 # ══════════════════════════════════════════════════════════════════════
 #  4. ARIMA — AutoRegressive Integrated Moving Average
 # ══════════════════════════════════════════════════════════════════════
-print('\n[4] ARIMA — ARIMA (p=2, d=1, q=2)')
-arima_fit  = ARIMA(train.values, order=(2, 1, 2)).fit()
-arima_pred = arima_fit.predict(start=len(train), end=len(train) + n_test - 1)
-record('ARIMA(2,1,2)', test.values, arima_pred)
+print('\n[4] ARIMAX — ARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (2,1,2)(0,0,0,0)')
+arima_fit  = SARIMAX(train.values, exog=sarimax_exog_train.values,
+                     order=(2, 1, 2),
+                     seasonal_order=(0, 0, 0, 0)).fit(disp=False)
+arima_pred = arima_fit.predict(start=len(train), end=len(train) + n_test - 1,
+                               exog=sarimax_exog_test.values)
+record('ARIMAX(2,1,2)(0,0,0,0)+exog', test.values, arima_pred)
 
 # ══════════════════════════════════════════════════════════════════════
 #  5. SARIMA — Seasonal ARIMA
 # ══════════════════════════════════════════════════════════════════════
-print(f'\n[5] SARIMA — Seasonal ARIMA (1,1,1)(1,1,1)[{SEASONAL_P}]')
-sarima_fit  = SARIMAX(train.values, order=(1, 1, 1),
+print(f'\n[5] SARIMAX — Seasonal ARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (1,1,1)(1,1,1)[{SEASONAL_P}]')
+sarima_fit  = SARIMAX(train.values, exog=sarimax_exog_train.values,
+                      order=(1, 1, 1),
                       seasonal_order=(1, 1, 1, SEASONAL_P)).fit(disp=False)
-sarima_pred = sarima_fit.predict(start=len(train), end=len(train) + n_test - 1)
-record(f'SARIMA(1,1,1)(1,1,1)[{SEASONAL_P}]', test.values, sarima_pred)
+sarima_pred = sarima_fit.predict(start=len(train), end=len(train) + n_test - 1,
+                                 exog=sarimax_exog_test.values)
+record(f'SARIMAX(1,1,1)(1,1,1)[{SEASONAL_P}]+exog', test.values, sarima_pred)
 
 # ══════════════════════════════════════════════════════════════════════
-#  6. SARIMAX — SARIMA with Exogenous (pres → tavg)
+#  6. SARIMAX — SARIMA with Exogenous (tmin, tmax, prcp, wspd, pres, sin_year, cos_year → tavg)
 # ══════════════════════════════════════════════════════════════════════
-print(f'\n[6] SARIMAX — SARIMA + exogenous:pres (1,1,1)(1,1,1)[{SEASONAL_P}]')
-sarimax_fit  = SARIMAX(train.values, exog=exog_train.values,
+print(f'\n[6] SARIMAX — SARIMA + exogenous: tmin,tmax,prcp,wspd,pres,sin_year,cos_year (1,1,1)(1,0,1)[{SEASONAL_P}]')
+sarimax_fit  = SARIMAX(train.values, exog=sarimax_exog_train.values,
                        order=(1, 1, 1),
-                       seasonal_order=(1, 1, 1, SEASONAL_P)).fit(disp=False)
+                       seasonal_order=(1, 0, 1, SEASONAL_P)).fit(disp=False)
 sarimax_pred = sarimax_fit.predict(start=len(train),
                                    end=len(train) + n_test - 1,
-                                   exog=exog_test.values)
-record(f'SARIMAX(1,1,1)(1,1,1)[{SEASONAL_P}]+pres', test.values, sarimax_pred)
+                                   exog=sarimax_exog_test.values)
+record(f'SARIMAX(1,1,1)(1,0,1)[{SEASONAL_P}]+exog', test.values, sarimax_pred)
 
 # ══════════════════════════════════════════════════════════════════════
 #  7. VAR — Vector AutoRegression
@@ -207,15 +215,20 @@ record('VARMA(1,1)(tavg,tmin,tmax,wspd,pres)', mv_test['tavg'].values,
        varma_tavg)
 
 # ══════════════════════════════════════════════════════════════════════
-#  9. VARMAX — VAR with Exogenous (prcp)
-#     Endogenous: tavg, tmin, tmax, wspd, pres   Exogenous: prcp
+#  9. VARMAX — VAR with Exogenous (prcp, sin_year, cos_year)
+#     Endogenous: tavg, tmin, tmax, wspd, pres   Exogenous: prcp, sin_year, cos_year
 # ══════════════════════════════════════════════════════════════════════
-print('\n[9] VARMAX — VAR(1,0) + exogenous:prcp  (tavg, tmin, tmax, wspd, pres)')
-varmax_fit  = VARMAX(mv_train, exog=prcp_train, order=(1, 0),
+varmax_exog_cols = ["prcp", "sin_year", "cos_year"]
+varmax_exog = weather[varmax_exog_cols]
+varmax_exog_train = varmax_exog.iloc[:split]
+varmax_exog_test  = varmax_exog.iloc[split:]
+
+print('\n[9] VARMAX — VAR(1,0) + exogenous: prcp,sin_year,cos_year  (tavg, tmin, tmax, wspd, pres)')
+varmax_fit  = VARMAX(mv_train, exog=varmax_exog_train.values, order=(1, 0),
                      trend='c').fit(disp=False, maxiter=200)
-varmax_fc   = varmax_fit.forecast(steps=n_test, exog=prcp_test)
+varmax_fc   = varmax_fit.forecast(steps=n_test, exog=varmax_exog_test.values)
 varmax_tavg = np.asarray(varmax_fc)[:, MV_COLS.index('tavg')]
-record('VARMAX(1,0)+prcp(tavg,tmin,tmax,wspd,pres)',
+record('VARMAX(1,0)+exog(tavg,tmin,tmax,wspd,pres)',
        mv_test['tavg'].values, varmax_tavg)
 
 # ══════════════════════════════════════════════════════════════════════
@@ -270,12 +283,12 @@ print(f'  Best smoothing   → {results_df[sm_mask].iloc[0]["Model"]}')
 #  VISUALIZATION 1 — Individual Subplots (4×3 grid)
 # ══════════════════════════════════════════════════════════════════════
 MODEL_ORDER = [
-    'AR(5)', 'MA(2)', 'ARMA(2,2)', 'ARIMA(2,1,2)',
-    f'SARIMA(1,1,1)(1,1,1)[{SEASONAL_P}]',
-    f'SARIMAX(1,1,1)(1,1,1)[{SEASONAL_P}]+pres',
+    'AR(5)', 'MA(2)', 'ARMA(2,2)', 'ARIMAX(2,1,2)(0,0,0,0)+exog',
+    f'SARIMAX(1,1,1)(1,1,1)[{SEASONAL_P}]+exog',
+    f'SARIMAX(1,1,1)(1,0,1)[{SEASONAL_P}]+exog',
     'VAR(tavg,tmin,tmax,wspd,pres)',
     'VARMA(1,1)(tavg,tmin,tmax,wspd,pres)',
-    'VARMAX(1,0)+prcp(tavg,tmin,tmax,wspd,pres)',
+    'VARMAX(1,0)+exog(tavg,tmin,tmax,wspd,pres)',
     'SES (Simple Exp. Smoothing)',
     "Holt's Linear Trend (Double ES)",
     'Holt-Winters (Triple ES)',
@@ -400,13 +413,13 @@ print('═' * 72)
 print(f'  Dataset        : {len(weather)} daily observations, Kathmandu')
 print(f'  Target         : tavg (average temperature, °C)')
 print(f'  Train / Test   : {len(train)} / {n_test} observations (80/20 split)')
-print(f'  Seasonal period: {SEASONAL_P} (proxy; true annual period = 365)')
+print(f'  Seasonal period: {SEASONAL_P} (weekly seasonality, aligning with 06_sarimax.py)')
 print()
 print('  Model families:')
-print('  - Univariate (AR/MA/ARMA/ARIMA/SARIMA/SARIMAX): forecast tavg alone')
+print('  - Univariate (AR/MA/ARMA/ARIMAX/SARIMAX/SARIMAX): forecast tavg with exogenous')
 print('  - Multivariate (VAR/VARMA/VARMAX): leverage tavg, tmin, tmax, wspd, pres')
-print('  - SARIMAX exogenous : pres (atmospheric pressure)')
-print('  - VARMAX  exogenous : prcp (precipitation, NaN → 0)')
+print('  - SARIMAX exogenous : tmin, tmax, prcp, wspd, pres, sin_year, cos_year')
+print('  - VARMAX  exogenous : prcp, sin_year, cos_year')
 print('  - Smoothing (SES / Holt / Holt-Winters): weighted averaging approaches')
 print()
 print('  Saved plots:')
