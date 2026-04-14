@@ -1,6 +1,6 @@
 # Time Series Analysis & Forecasting — Python
 
-A progressive series of Python scripts covering classical **time series analysis (TSA)** and **forecasting** models, applied to real-world datasets from Nepal (currency exchange rates, stock indices, weather). Each script introduces one model, fits it on an 80/20 train-test split, evaluates with MSE, and saves a plot.
+A progressive series of Python scripts covering classical **time series analysis (TSA)** and **forecasting** models, applied to real-world datasets from Nepal (currency exchange rates, weather). Each script introduces one model, fits it on an 80/20 train-test split, evaluates with MSE, and saves a plot.
 
 ---
 
